@@ -1,0 +1,61 @@
+name: Sync BaekjoonHub solutions
+
+on:
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: baekjoonhub-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'poul0102/Coding-Test'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout personal repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: main
+
+      - name: Read study repository and copy solutions
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_dir="$(mktemp -d "${RUNNER_TEMP}/study.XXXXXX")"
+          git -C "$RUNNER_TEMP" clone --depth 1 --single-branch --branch main https://github.com/AlgorithmBUT/kangsangtaek.git "$source_dir"
+
+          folders=(SWEA samsung-sw 백준 프로그래머스)
+          for folder in "${folders[@]}"; do
+            test -d "$source_dir/$folder"
+          done
+
+          mkdir -p auto-sync
+          for folder in "${folders[@]}"; do
+            mkdir -p "auto-sync/$folder"
+            rsync -rt --no-links -- "$source_dir/$folder/" "auto-sync/$folder/"
+          done
+          rm -f auto-sync/.gitkeep
+
+      - name: Commit only changed solutions
+        shell: bash
+        run: |
+          set -euo pipefail
+          git add -A -- auto-sync
+          if git diff --cached --quiet; then
+            echo "No solution changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: sync BaekjoonHub solutions"
+          git push origin HEAD:main
