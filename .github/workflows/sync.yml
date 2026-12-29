@@ -1,9 +1,6 @@
 name: Sync BaekjoonHub solutions
 
 on:
-  # Temporary safety fallback until the cross-repository dispatch is verified.
-  schedule:
-    - cron: '7,17,27,37,47,57 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
