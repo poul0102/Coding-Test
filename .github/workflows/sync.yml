@@ -1,6 +1,7 @@
 name: Sync BaekjoonHub solutions
 
 on:
+  # Temporary safety fallback until the cross-repository dispatch is verified.
   schedule:
     - cron: '7,17,27,37,47,57 * * * *'
   workflow_dispatch:
@@ -32,6 +33,7 @@ jobs:
         run: |
           set -euo pipefail
           source_dir="$(mktemp -d "${RUNNER_TEMP}/study.XXXXXX")"
+          trap 'rm -rf -- "$source_dir"' EXIT
           git -C "$RUNNER_TEMP" clone --depth 1 --single-branch --branch main https://github.com/AlgorithmBUT/kangsangtaek.git "$source_dir"
 
           folders=(SWEA samsung-sw 백준 프로그래머스)
@@ -42,7 +44,7 @@ jobs:
           mkdir -p auto-sync
           for folder in "${folders[@]}"; do
             mkdir -p "auto-sync/$folder"
-            rsync -rt --no-links -- "$source_dir/$folder/" "auto-sync/$folder/"
+            rsync -rtc --no-links -- "$source_dir/$folder/" "auto-sync/$folder/"
           done
           rm -f auto-sync/.gitkeep
 
